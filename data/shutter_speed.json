@@ -1,0 +1,16 @@
+[
+    "1/8000s (freeze extreme motion)",
+    "1/4000s (freeze fast motion)",
+    "1/2000s (freeze motion)",
+    "1/1000s (sports/action)",
+    "1/500s (fast action)",
+    "1/250s (general action)",
+    "1/125s (standard handheld)",
+    "1/60s (minimum handheld)",
+    "1/30s (slight motion blur)",
+    "1/15s (motion blur)",
+    "1/8s (creative motion blur)",
+    "1s long exposure",
+    "5s long exposure (light trails)",
+    "30s long exposure (star trails)"
+]

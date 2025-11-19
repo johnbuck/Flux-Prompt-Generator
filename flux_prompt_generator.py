@@ -81,6 +81,32 @@ ROLES = load_json_file("roles.json")
 SKIN_TONE = load_json_file("skin_tone.json")
 TATTOOS_SCARS = load_json_file("tattoos_scars.json")
 
+# Camera Settings (Phase 1)
+APERTURE = load_json_file("aperture.json")
+FOCAL_LENGTH = load_json_file("focal_length.json")
+ISO_SETTINGS = load_json_file("iso_settings.json")
+SHUTTER_SPEED = load_json_file("shutter_speed.json")
+
+# Materials & Textures (Phase 2)
+MATERIALS = load_json_file("materials.json")
+SURFACE_QUALITIES = load_json_file("surface_qualities.json")
+
+# Atmospheric (Phase 3)
+WEATHER = load_json_file("weather.json")
+SEASON = load_json_file("season.json")
+TIME_OF_DAY = load_json_file("time_of_day.json")
+
+# Cinematic (Phase 4)
+COLOR_GRADING = load_json_file("color_grading.json")
+FILM_GRAIN = load_json_file("film_grain.json")
+
+# Mood & Depth (Phase 5)
+MOOD = load_json_file("mood.json")
+ATMOSPHERE = load_json_file("atmosphere.json")
+FOREGROUND = load_json_file("foreground.json")
+MIDDLEGROUND = load_json_file("middleground.json")
+BACKGROUND_DEPTH = load_json_file("background_depth.json")
+
 
 # --- Helper Function for Cleaner Joining ---
 def smart_join(elements, separator=", "):
@@ -482,8 +508,98 @@ class PromptGenerator:
 
         # --- 10. Camera/Device (for T5-XXL natural language) ---
         device = self._get_choice(kwargs.get("device", "random"), DEVICE)
+        aperture = self._get_choice(kwargs.get("aperture", "random"), APERTURE)
+        focal_length = self._get_choice(kwargs.get("focal_length", "random"), FOCAL_LENGTH)
+        iso_settings = self._get_choice(kwargs.get("iso_settings", "random"), ISO_SETTINGS)
+        shutter_speed = self._get_choice(kwargs.get("shutter_speed", "random"), SHUTTER_SPEED)
+
+        # Build camera settings sentence
+        camera_parts = []
         if device:
-            components.append(f". The image was captured using a {device}")
+            camera_parts.append(f"captured using a {device}")
+        if aperture:
+            camera_parts.append(f"with {aperture}")
+        if focal_length:
+            camera_parts.append(f"{focal_length} lens")
+        if iso_settings:
+            camera_parts.append(iso_settings)
+        if shutter_speed:
+            camera_parts.append(f"shutter speed {shutter_speed}")
+
+        if camera_parts:
+            components.append(f". The image was {', '.join(camera_parts)}")
+
+        # --- 11. Materials & Textures (for T5-XXL natural language) ---
+        materials = self._get_choice(kwargs.get("materials", "random"), MATERIALS)
+        surface_qualities = self._get_choice(kwargs.get("surface_qualities", "random"), SURFACE_QUALITIES)
+
+        # Build materials sentence
+        material_parts = []
+        if materials:
+            material_parts.append(f"{materials}")
+        if surface_qualities:
+            material_parts.append(f"with {surface_qualities}")
+
+        if material_parts:
+            components.append(f". The materials feature {' '.join(material_parts)}")
+
+        # --- 12. Atmospheric Elements (for T5-XXL natural language) ---
+        weather = self._get_choice(kwargs.get("weather", "random"), WEATHER)
+        season = self._get_choice(kwargs.get("season", "random"), SEASON)
+        time_of_day = self._get_choice(kwargs.get("time_of_day", "random"), TIME_OF_DAY)
+
+        # Build atmospheric sentence
+        atmospheric_parts = []
+        if time_of_day:
+            atmospheric_parts.append(f"during {time_of_day}")
+        if weather:
+            atmospheric_parts.append(f"with {weather}")
+        if season:
+            atmospheric_parts.append(f"and {season} elements")
+
+        if atmospheric_parts:
+            components.append(f". The scene takes place {' '.join(atmospheric_parts)}")
+
+        # --- 13. Cinematic Elements (for T5-XXL natural language) ---
+        color_grading = self._get_choice(kwargs.get("color_grading", "random"), COLOR_GRADING)
+        film_grain = self._get_choice(kwargs.get("film_grain", "random"), FILM_GRAIN)
+
+        # Build cinematic sentence
+        cinematic_parts = []
+        if color_grading:
+            cinematic_parts.append(f"with {color_grading}")
+        if film_grain:
+            cinematic_parts.append(f"and {film_grain}")
+
+        if cinematic_parts:
+            components.append(f". The image features a cinematic look {' '.join(cinematic_parts)}")
+
+        # --- 14. Mood & Depth (for T5-XXL natural language) ---
+        mood = self._get_choice(kwargs.get("mood", "random"), MOOD)
+        atmosphere = self._get_choice(kwargs.get("atmosphere", "random"), ATMOSPHERE)
+        foreground = self._get_choice(kwargs.get("foreground", "random"), FOREGROUND)
+        middleground = self._get_choice(kwargs.get("middleground", "random"), MIDDLEGROUND)
+        background_depth = self._get_choice(kwargs.get("background_depth", "random"), BACKGROUND_DEPTH)
+
+        # Build mood sentence
+        if mood:
+            components.append(f". The overall mood is {mood}")
+
+        # Build atmosphere sentence
+        if atmosphere:
+            components.append(f". The atmosphere is {atmosphere}")
+
+        # Build depth composition sentence
+        depth_parts = []
+        if foreground:
+            depth_parts.append(f"foreground: {foreground}")
+        if middleground:
+            depth_parts.append(f"middleground: {middleground}")
+        if background_depth:
+            depth_parts.append(f"background: {background_depth}")
+
+        if depth_parts:
+            components.append(f". Depth composition - {', '.join(depth_parts)}")
 
         # --- BREAK CLIP L 1 ---
         components.append("BREAK_CLIPL")
@@ -492,15 +608,57 @@ class PromptGenerator:
         # All categories now work independently - users control via their selections
         tech_artist_details = []
 
-        # Framing (weighted) - reuse the same value fetched for T5-XXL opening
+        # Framing - reuse the same value fetched for T5-XXL opening
         # This ensures consistency between T5-XXL and CLIP_L
+        # Note: Flux doesn't support prompt weights like (text:1.5), so using plain text
         if photo_type:
-            random_value = round(self.rng.uniform(1.1, 1.5), 1)
-            tech_artist_details.append(f"({photo_type}:{random_value})")
+            tech_artist_details.append(photo_type)
 
         # Device - already fetched above for T5-XXL, reuse the same value
         if device:
             tech_artist_details.append(f"shot on {device}")
+
+        # Camera settings - already fetched above for T5-XXL, reuse the same values
+        if aperture:
+            tech_artist_details.append(aperture)
+        if focal_length:
+            tech_artist_details.append(focal_length)
+        if iso_settings:
+            tech_artist_details.append(iso_settings)
+        if shutter_speed:
+            tech_artist_details.append(shutter_speed)
+
+        # Materials - already fetched above for T5-XXL, reuse the same values
+        if materials:
+            tech_artist_details.append(materials)
+        if surface_qualities:
+            tech_artist_details.append(surface_qualities)
+
+        # Atmospheric - already fetched above for T5-XXL, reuse the same values
+        if weather:
+            tech_artist_details.append(weather)
+        if season:
+            tech_artist_details.append(season)
+        if time_of_day:
+            tech_artist_details.append(time_of_day)
+
+        # Cinematic - already fetched above for T5-XXL, reuse the same values
+        if color_grading:
+            tech_artist_details.append(color_grading)
+        if film_grain:
+            tech_artist_details.append(film_grain)
+
+        # Mood & Depth - already fetched above for T5-XXL, reuse the same values
+        if mood:
+            tech_artist_details.append(mood)
+        if atmosphere:
+            tech_artist_details.append(atmosphere)
+        if foreground:
+            tech_artist_details.append(foreground)
+        if middleground:
+            tech_artist_details.append(middleground)
+        if background_depth:
+            tech_artist_details.append(background_depth)
 
         # Digital artform - works independently
         digital_artform = self._get_choice(kwargs.get("digital_artform", "random"), DIGITAL_ARTFORM)
@@ -533,7 +691,12 @@ class PromptGenerator:
             'additional_details', 'lighting', 'clothing', 'composition', 'pose', 'background',
             'place', 'age_group', 'ethnicity', 'accessories', 'expression', 'face_features',
             'eye_colors', 'skin_tone', 'facial_hair', 'body_markings', 'makeup_styles',
-            'tattoos_scars', 'photo_type', 'device'
+            'tattoos_scars', 'photo_type', 'device',
+            'aperture', 'focal_length', 'iso_settings', 'shutter_speed',
+            'materials', 'surface_qualities',
+            'weather', 'season', 'time_of_day',
+            'color_grading', 'film_grain',
+            'mood', 'atmosphere', 'foreground', 'middleground', 'background_depth'
         ]
 
         for category in all_categories:
@@ -612,6 +775,27 @@ class FluxPromptGenerator:
                 "roles": (["disabled", "random"] + ROLES, {"default": "disabled"}),
                 "skin_tone": (["disabled", "random"] + SKIN_TONE, {"default": "disabled"}),
                 "tattoos_scars": (["disabled", "random"] + TATTOOS_SCARS, {"default": "disabled"}),
+                # Camera Settings (Phase 1)
+                "aperture": (["disabled", "random"] + APERTURE, {"default": "disabled"}),
+                "focal_length": (["disabled", "random"] + FOCAL_LENGTH, {"default": "disabled"}),
+                "iso_settings": (["disabled", "random"] + ISO_SETTINGS, {"default": "disabled"}),
+                "shutter_speed": (["disabled", "random"] + SHUTTER_SPEED, {"default": "disabled"}),
+                # Materials & Textures (Phase 2)
+                "materials": (["disabled", "random"] + MATERIALS, {"default": "disabled"}),
+                "surface_qualities": (["disabled", "random"] + SURFACE_QUALITIES, {"default": "disabled"}),
+                # Atmospheric (Phase 3)
+                "weather": (["disabled", "random"] + WEATHER, {"default": "disabled"}),
+                "season": (["disabled", "random"] + SEASON, {"default": "disabled"}),
+                "time_of_day": (["disabled", "random"] + TIME_OF_DAY, {"default": "disabled"}),
+                # Cinematic (Phase 4)
+                "color_grading": (["disabled", "random"] + COLOR_GRADING, {"default": "disabled"}),
+                "film_grain": (["disabled", "random"] + FILM_GRAIN, {"default": "disabled"}),
+                # Mood & Depth (Phase 5)
+                "mood": (["disabled", "random"] + MOOD, {"default": "disabled"}),
+                "atmosphere": (["disabled", "random"] + ATMOSPHERE, {"default": "disabled"}),
+                "foreground": (["disabled", "random"] + FOREGROUND, {"default": "disabled"}),
+                "middleground": (["disabled", "random"] + MIDDLEGROUND, {"default": "disabled"}),
+                "background_depth": (["disabled", "random"] + BACKGROUND_DEPTH, {"default": "disabled"}),
             }
         }
 
